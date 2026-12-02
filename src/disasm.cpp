@@ -4297,8 +4297,8 @@ BYTE CDetourDis::CopyLdrLiteral(BYTE* pSource, BYTE* pDest, ULONG instruction)
     BYTE* pTarget = pSource + decoded.Imm();
     LONG64 delta = pTarget - pDest;
 
-    // output as LDR
-    if (delta >= -(1 << 21) && delta < (1 << 21))
+    // output as LDR (imm19 is scaled by 4, so the reach is +/-1MB)
+    if (delta >= -(1 << 20) && delta < (1 << 20))
     {
         EmitInstruction(pDstInst, LdrLit19::Assemble(decoded.s.Size, decoded.s.FpNeon, decoded.s.Rt, (LONG)delta));
     }
@@ -4306,14 +4306,22 @@ BYTE CDetourDis::CopyLdrLiteral(BYTE* pSource, BYTE* pDest, ULONG instruction)
     // output as move immediate
     else if (decoded.s.FpNeon == 0)
     {
-        UINT64 value = 0;
-        switch (decoded.s.Size)
+        // PRFM is only a hint and has no architectural effect, so drop it
+        if (decoded.s.Size == 3)
         {
-            case 0: value = *(ULONG*)pTarget;       break;
-            case 1: value = *(UINT64*)pTarget;   break;
-            case 2: value = *(LONG*)pTarget;        break;
+            EmitInstruction(pDstInst, c_NOP);
         }
-        EmitMovImmediate(pDstInst, decoded.s.Rt, value);
+        else
+        {
+            UINT64 value = 0;
+            switch (decoded.s.Size)
+            {
+                case 0: value = *(ULONG*)pTarget;       break;
+                case 1: value = *(UINT64*)pTarget;   break;
+                case 2: value = *(LONG*)pTarget;        break;
+            }
+            EmitMovImmediate(pDstInst, decoded.s.Rt, value);
+        }
     }
 
     // FP/NEON register: compute address in x17 and load from there (BIG assumption that x17 isn't being used for anything!!)
