@@ -4120,7 +4120,7 @@ BYTE CDetourDis::CopyAdr(BYTE* pSource, BYTE* pDest, ULONG instruction)
         else if (deltaPage >= -(1 << 20) && (deltaPage < (1 << 20)))
         {
             EmitInstruction(pDstInst, Adr19::AssembleAdrp(decoded.s.Rd, (LONG)deltaPage));
-            EmitInstruction(pDstInst, AddImm12::AssembleAdd32(decoded.s.Rd, decoded.s.Rd, ((ULONG)(ULONG_PTR)pTarget) & 0xfff, 0));
+            EmitInstruction(pDstInst, AddImm12::AssembleAdd64(decoded.s.Rd, decoded.s.Rd, ((ULONG)(ULONG_PTR)pTarget) & 0xfff, 0));
         }
 
         // output as immediate move
