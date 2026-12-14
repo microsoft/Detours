@@ -2500,6 +2500,10 @@ LONG WINAPI DetourAttachEx(_Inout_ PVOID *ppPointer,
                       pbTrampoline, pbSrc));
         pbSrc = (PBYTE)detour_copy_target_instruction(
             pbTrampoline, (PVOID*)&pbPool, pbSrc, NULL, &lExtra, fTargetArm64Ec);
+        if (pbSrc == NULL) {
+            error = ERROR_INVALID_BLOCK;
+            goto fail;
+        }
         DETOUR_TRACE((" detour_copy_target_instruction() = %p (%d bytes)\n",
                       pbSrc, (int)(pbSrc - pbOp)));
         pbTrampoline += (pbSrc - pbOp) + lExtra;

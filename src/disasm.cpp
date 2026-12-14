@@ -124,6 +124,8 @@
 //      Returns the address of the next instruction (following in the source)
 //      instruction.  By subtracting pSrc from the return value, the caller
 //      can determinte the size of the instruction copied.
+//      Returns NULL with ERROR_INVALID_BLOCK if a RIP-relative displacement
+//      cannot be encoded at pDst.
 //
 //  Comments:
 //      By following the pTarget, the caller can follow alternate
@@ -296,6 +298,7 @@ class CDetourDis
     static BOOL             s_fLimitReferencesToModule;
 
   protected:
+    BOOL                m_fSizeOnly;
     BOOL                m_bOperandOverride;
     BOOL                m_bAddressOverride;
     BOOL                m_bRaxOverride; // AMD64 only
@@ -328,6 +331,7 @@ PVOID WINAPI DetourCopyInstruction(_In_opt_ PVOID pDst,
 /////////////////////////////////////////////////////////// Disassembler Code.
 //
 CDetourDis::CDetourDis(_Out_opt_ PBYTE *ppbTarget, _Out_opt_ LONG *plExtra) :
+    m_fSizeOnly(FALSE),
     m_bOperandOverride(FALSE),
     m_bAddressOverride(FALSE),
     m_bRaxOverride(FALSE),
@@ -346,6 +350,7 @@ CDetourDis::CDetourDis(_Out_opt_ PBYTE *ppbTarget, _Out_opt_ LONG *plExtra) :
 PBYTE CDetourDis::CopyInstruction(PBYTE pbDst, PBYTE pbSrc)
 {
     // Configure scratch areas if real areas are not available.
+    m_fSizeOnly = pbDst == NULL;
     if (NULL == pbDst) {
         pbDst = m_rbScratchDst;
     }
@@ -423,6 +428,17 @@ PBYTE CDetourDis::CopyBytes(REFCOPYENTRY pEntry, PBYTE pbDst, PBYTE pbSrc)
         }
 #endif
     }
+#ifdef DETOURS_X64
+    if (!m_fSizeOnly && nRelOffset != 0 && pEntry->nRelOffset == 0 && cbTarget == 4) {
+        const LONGLONG nOldOffset = *(UNALIGNED LONG*)(pbSrc + nRelOffset);
+        const LONGLONG nNewOffset = nOldOffset -
+            ((LONGLONG)(INT_PTR)pbDst - (LONGLONG)(INT_PTR)pbSrc);
+        if (nNewOffset < LONG_MIN || nNewOffset > LONG_MAX) {
+            SetLastError(ERROR_INVALID_BLOCK);
+            return NULL;
+        }
+    }
+#endif
     CopyMemory(pbDst, pbSrc, nBytes);
 
     if (nRelOffset) {
