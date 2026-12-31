@@ -1509,8 +1509,8 @@ const CDetourDis::COPYENTRY CDetourDis::s_rceCopyTable0F[] =
     /* 78 */ ENTRY_Copy0F78,                           // VMREAD/r, 66/EXTRQ/r/ib/ib, F2/INSERTQ/r/ib/ib
     // extrq/insertq require mod=3, therefore ENTRY_CopyBytes2, but it ends up the same
     /* 79 */ ENTRY_CopyBytes2Mod,                      // VMWRITE/r, 66/EXTRQ/r, F2/INSERTQ/r
-    /* 7A */ ENTRY_Invalid,                            // _7A
-    /* 7B */ ENTRY_Invalid,                            // _7B
+    /* 7A */ ENTRY_CopyBytes2Mod,                      // EVEX VCVTTPS2QQ/VCVTUDQ2PS/VCVTUDQ2PD/VCVTUQQ2PS/VCVTUQQ2PD
+    /* 7B */ ENTRY_CopyBytes2Mod,                      // EVEX VCVTPS2QQ/VCVTUSI2SD/VCVTUSI2SS
     /* 7C */ ENTRY_CopyBytes2Mod,                      // HADDPS
     /* 7D */ ENTRY_CopyBytes2Mod,                      // HSUBPS
     /* 7E */ ENTRY_CopyBytes2Mod,                      // MOVD/r
