@@ -597,17 +597,21 @@ PBYTE CDetourDis::Copy0F(REFCOPYENTRY pEntry, PBYTE pbDst, PBYTE pbSrc)
 PBYTE CDetourDis::Copy0F78(REFCOPYENTRY, PBYTE pbDst, PBYTE pbSrc)
 {
     // vmread, 66/extrq, F2/insertq
+    // VEX/EVEX 0F 78 instructions (e.g. VCVTTPS2UQQ, VCVTTPD2UQQ, VCVTTSD2USI)
+    // are ModR/M encodings without immediates.
 
     static const COPYENTRY vmread = /* 78 */ ENTRY_CopyBytes2Mod;
     static const COPYENTRY extrq_insertq = /* 78 */ ENTRY_CopyBytes4;
 
-    ASSERT(!(m_bF2 && m_bOperandOverride));
+    ASSERT(!(!m_bVex && !m_bEvex && m_bF2 && m_bOperandOverride));
 
     // For insertq and presumably despite documentation extrq, mode must be 11, not checked.
     // insertq/extrq/78 are followed by two immediate bytes, and given mode == 11, mod/rm byte is always one byte,
     // and the 0x78 makes 4 bytes (not counting the 66/F2/F which are accounted for elsewhere)
 
-    REFCOPYENTRY const pEntry = ((m_bF2 || m_bOperandOverride) ? &extrq_insertq : &vmread);
+    REFCOPYENTRY const pEntry = ((!m_bVex && !m_bEvex && (m_bF2 || m_bOperandOverride))
+                                 ? &extrq_insertq
+                                 : &vmread);
 
     return (this->*pEntry->pfCopy)(pEntry, pbDst, pbSrc);
 }
